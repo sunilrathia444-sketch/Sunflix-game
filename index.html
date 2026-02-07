@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Neon Run Sunflix</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+  margin:0;
+  background:#0b0b14;
+  overflow:hidden;
+  font-family:Arial;
+}
+#game{
+  position:relative;
+  width:100vw;
+  height:100vh;
+}
+#road{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  width:300px;
+  max-width:90vw;
+  height:100%;
+  background:#111;
+  border-left:3px solid cyan;
+  border-right:3px solid magenta;
+}
+#player{
+  position:absolute;
+  bottom:40px;
+  left:50%;
+  width:40px;
+  height:60px;
+  transform:translateX(-50%);
+  background:linear-gradient(135deg,cyan,magenta);
+  border-radius:10px;
+}
+.obstacle{
+  position:absolute;
+  top:-60px;
+  width:40px;
+  height:40px;
+  background:yellow;
+  border-radius:8px;
+}
+#score{
+  position:fixed;
+  top:10px;
+  left:10px;
+  color:white;
+  font-size:18px;
+}
+#start{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.8);
+  color:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+}
+button{
+  padding:12px 20px;
+  font-size:18px;
+  border:none;
+  border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="score">Score: 0</div>
+
+<div id="game">
+  <div id="road">
+    <div id="player"></div>
+  </div>
+</div>
+
+<div id="start">
+  <h2>NEON RUN SUNFLIX</h2>
+  <p>Tap = Jump | Swipe Left/Right = Move</p>
+  <button onclick="startGame()">START</button>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const road = document.getElementById("road");
+const scoreEl = document.getElementById("score");
+const startScreen = document.getElementById("start");
+
+let lane = 1;
+let jumping = false;
+let running = false;
+let score = 0;
+let speed = 4;
+
+function setLane(){
+  const w = road.clientWidth / 3;
+  player.style.left = (w * lane + w/2) + "px";
+}
+setLane();
+
+function startGame(){
+  startScreen.style.display="none";
+  running = true;
+  score = 0;
+  speed = 4;
+  spawn();
+  loop();
+}
+
+function jump(){
+  if(jumping || !running) return;
+  jumping = true;
+  let up = 0;
+  let jumpInt = setInterval(()=>{
+    up += 6;
+    player.style.bottom = 40 + up + "px";
+    if(up >= 100){
+      clearInterval(jumpInt);
+      let fall = setInterval(()=>{
+        up -= 6;
+        player.style.bottom = 40 + up + "px";
+        if(up <= 0){
+          clearInterval(fall);
+          jumping = false;
+        }
+      },20);
+    }
+  },20);
+}
+
+function spawn(){
+  setInterval(()=>{
+    if(!running) return;
+    let o = document.createElement("div");
+    o.className="obstacle";
+    o.dataset.lane = Math.floor(Math.random()*3);
+    const w = road.clientWidth / 3;
+    o.style.left = (w*o.dataset.lane + w/2 - 20) + "px";
+    road.appendChild(o);
+  },1200);
+}
+
+function loop(){
+  if(!running) return;
+  score++;
+  if(score % 200 === 0) speed++;
+  scoreEl.innerText="Score: "+score;
+
+  document.querySelectorAll(".obstacle").forEach(o=>{
+    o.style.top = (o.offsetTop + speed) + "px";
+
+    if(o.offsetTop > window.innerHeight){
+      o.remove();
+    }
+
+    const p = player.getBoundingClientRect();
+    const r = o.getBoundingClientRect();
+    if(
+      r.left < p.right &&
+      r.right > p.left &&
+      r.top < p.bottom &&
+      r.bottom > p.top &&
+      !jumping
+    ){
+      alert("Game Over\nScore: "+score);
+      location.reload();
+    }
+  });
+
+  requestAnimationFrame(loop);
+}
+
+/* TOUCH CONTROLS */
+let startX=0;
+document.addEventListener("touchstart",e=>{
+  startX = e.touches[0].clientX;
+  jump();
+});
+document.addEventListener("touchend",e=>{
+  let endX = e.changedTouches[0].clientX;
+  if(endX - startX > 50) lane = Math.min(2,lane+1);
+  if(startX - endX > 50) lane = Math.max(0,lane-1);
+  setLane();
+});
+</script>
+
+</body>
+</html>
